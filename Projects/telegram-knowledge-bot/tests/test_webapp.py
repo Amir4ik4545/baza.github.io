@@ -43,6 +43,26 @@ class WebAppTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
+    def test_login_can_retry_after_stale_csrf_form(self) -> None:
+        client = self.app.test_client()
+        client.get("/login")
+        stale_response = client.post(
+            "/login",
+            data={"csrf_token": "stale-token", "password": "test-only-password-long"},
+        )
+        self.assertEqual(stale_response.status_code, 400)
+        csrf = re.search(
+            r'name="csrf_token" value="([^"]+)"',
+            stale_response.get_data(as_text=True),
+        )
+        self.assertIsNotNone(csrf)
+
+        response = client.post(
+            "/login",
+            data={"csrf_token": csrf.group(1), "password": "test-only-password-long"},
+        )
+        self.assertEqual(response.status_code, 302)
+
     def test_subject_topic_and_notes_round_trip(self) -> None:
         subject_response = self.client.post(
             "/api/subjects", json={"name": "Кодинг"}, headers=self.headers

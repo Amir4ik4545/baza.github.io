@@ -127,9 +127,10 @@ def create_app(
         expected_csrf = session.get("login_csrf", "")
         supplied_csrf = request.form.get("csrf_token", "")
         if not expected_csrf or not hmac.compare_digest(expected_csrf, supplied_csrf):
+            session["login_csrf"] = token_urlsafe(32)
             return render_template(
                 "login.html",
-                csrf_token=token_urlsafe(32),
+                csrf_token=session["login_csrf"],
                 error="Форма устарела. Обнови страницу и попробуй снова.",
             ), 400
 
